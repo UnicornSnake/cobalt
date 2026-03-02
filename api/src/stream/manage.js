@@ -1,7 +1,7 @@
 import Store from "../store/store.js";
 
 import { nanoid } from "nanoid";
-import { randomBytes } from "crypto";
+import { randomBytes, timingSafeEqual } from "crypto";
 import { strict as assert } from "assert";
 import { setMaxListeners } from "node:events";
 
@@ -10,6 +10,7 @@ import { closeRequest } from "./shared.js";
 import { decryptStream, encryptStream } from "../misc/crypto.js";
 import { hashHmac } from "../security/secrets.js";
 import { zip } from "../misc/utils.js";
+import { services } from "../processing/service-config.js";
 
 // optional dependency
 const freebind = env.freebindCIDR && await import('freebind').catch(() => {});
@@ -225,6 +226,10 @@ const transplantTunnel = async function (dispatcher) {
     this.pendingTransplant = new Promise(r => finished = r);
 
     try {
+        if (!services[this.service]) {
+            return;
+        }
+
         const handler = await import(`../processing/services/${this.service}.js`);
         const response = await handler.default({
             ...this.originalRequest,
@@ -289,7 +294,13 @@ export async function verifyStream(id, hmac, exp, secret, iv) {
         const ghmac = hashHmac(`${id},${exp},${iv},${secret}`, 'stream').toString('base64url');
         const cache = await streamCache.get(id.toString());
 
-        if (ghmac !== String(hmac)) return { status: 401 };
+        try {
+            if (!timingSafeEqual(Buffer.from(ghmac), Buffer.from(String(hmac)))) {
+                return { status: 401 };
+            }
+        } catch {
+            return { status: 401 };
+        }
         if (!cache) return { status: 404 };
 
         const streamInfo = JSON.parse(decryptStream(cache, iv, secret));

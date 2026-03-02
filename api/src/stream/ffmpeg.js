@@ -20,16 +20,22 @@ const metadataTags = new Set([
     "sublanguage"
 ]);
 
+const sanitizeMetadataValue = (value) => {
+    return String(value)
+        .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+        .slice(0, 500);
+}
+
 const convertMetadataToFFmpeg = (metadata) => {
     const args = [];
 
     for (const [ name, value ] of Object.entries(metadata)) {
         if (metadataTags.has(name)) {
             if (name === "sublanguage") {
-                args.push('-metadata:s:s:0', `language=${value}`);
+                args.push('-metadata:s:s:0', `language=${sanitizeMetadataValue(value)}`);
                 continue;
             }
-            args.push('-metadata', `${name}=${value.replace(/[\u0000-\u0009]/g, '')}`); // skipcq: JS-0004
+            args.push('-metadata', `${name}=${sanitizeMetadataValue(value)}`); // skipcq: JS-0004
         } else {
             throw `${name} metadata tag is not supported.`;
         }

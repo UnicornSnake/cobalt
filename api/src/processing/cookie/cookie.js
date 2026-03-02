@@ -10,6 +10,10 @@ export default class Cookie {
     }
 
     set(key, value) {
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+            return false;
+        }
+
         const old = this._values[key];
         if (old === value)
             return false;

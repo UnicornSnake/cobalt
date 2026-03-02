@@ -122,8 +122,15 @@ async function handleGenericStream(streamInfo, res) {
 
         const isHls = isHlsResponse(fileResponse, streamInfo);
 
+        const safeHeaders = new Set([
+            'content-type', 'content-length', 'accept-ranges',
+            'content-range', 'last-modified', 'etag',
+            'content-encoding', 'cache-control',
+        ]);
+
         for (const [ name, value ] of Object.entries(fileResponse.headers)) {
-            if (!isHls || name.toLowerCase() !== 'content-length') {
+            const lower = name.toLowerCase();
+            if (safeHeaders.has(lower) && (!isHls || lower !== 'content-length')) {
                 res.setHeader(name, value);
             }
         }

@@ -40,8 +40,12 @@ export async function getRedirectingURL(url, dispatcher, headers) {
     return location;
 }
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function merge(a, b) {
     for (const k of Object.keys(b)) {
+        if (UNSAFE_KEYS.has(k)) continue;
+
         if (Array.isArray(b[k])) {
             a[k] = [...(a[k] ?? []), ...b[k]];
         } else if (typeof b[k] === 'object') {

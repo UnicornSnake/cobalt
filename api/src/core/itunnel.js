@@ -4,8 +4,10 @@ import { setTunnelPort } from "../config.js";
 import { Green } from "../misc/console-text.js";
 import express from "express";
 
+const LOOPBACK_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
 const validateTunnel = (req, res) => {
-    if (!req.ip.endsWith('127.0.0.1')) {
+    if (!LOOPBACK_IPS.has(req.ip)) {
         res.sendStatus(403);
         return;
     }
